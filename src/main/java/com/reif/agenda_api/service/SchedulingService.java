@@ -120,6 +120,12 @@ public class SchedulingService {
     public void cancelByToken(String token) {
         Scheduling scheduling = schedulingRepository.findByCancellationToken(token)
                 .orElseThrow(() -> new EntityNotFoundException("Token de cancelamento inválido."));
+        if (scheduling.isCanceled()) {
+            throw new IllegalStateException("Este agendamento já foi cancelado.");
+        }
+        if (scheduling.getScheduledAt().isBefore(LocalDateTime.now())) {
+            throw new IllegalStateException("Este agendamento já passou e não pode mais ser cancelado.");
+        }
         scheduling.setCanceled(true);
 
         // RF13: alerta de cancelamento por e-mail para cliente e profissional.
